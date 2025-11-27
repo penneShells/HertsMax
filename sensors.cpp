@@ -16,7 +16,7 @@ using namespace cv;
 
 using namespace std::chrono_literals;
 
-//no subscriptions, just publish camera data and microphone
+//subscribe to camera topic, publish faces
 
 class Publisher : public rclcpp::Node
 
@@ -24,6 +24,7 @@ public:
 	Publisher()
 	: Node("publisher")
 	{
+		//create publisher node and timer
 		publisher_ = this->create_publisher<std_msgs::msg::String>("topic", 10);
 		
 		timer_ = this-> create_wall_timer(500ms, std::bind(&Publisher::publish_message, this));
@@ -31,6 +32,9 @@ public:
 	
 private:
 
+	//function for facial detection from camera input, returns array of face coords
+	//i'll be honest this probably doesnt work, the logic is fine but
+	//getting camera data is weird, i've got a solution though
 	void faceDetector(int argc, const char** argv)
 	{
 		CommandLineParser parser(argc, argv,
@@ -38,8 +42,10 @@ private:
 								"{face_cascade|haarcascade_frontalface_default.xml}|"
 								"{camera|0|}");
 
+		//load model from xml file
 		String face_cascade_name = samples::findFile(parser.ger,String>("face_cascade"));
 
+		//error handling
 		if (!face_cascade.load(face_cascade_name)){
 			return -1;
 		}
@@ -62,7 +68,8 @@ private:
 			if(frame.empty()){
 				break;
 			}
-			//important doing things code goes here
+			//process frame and get array of faces
+			//god i hope std::vector<Rect> is a readable format, terrifying data type right there
 			Mat frame_grey;
 			cvtColor(frame, frame_grey, COLOR_BGR2GRAY);
 			equalizeHist(frame_grey, frame_grey)
@@ -75,14 +82,17 @@ private:
 	}
 
 
-	void publish_message()
+	void publishMessage()
 	{
+		//call all functions and publish data
+		//still need data formatting
 		auto message = std_msgs::msg::String();
 		
 		//call functions for reading sensor data here
 		
 		std::vector<Rect> faceList = faceDetector();
 
+		//placeholder
 		message.data = "String of sensor data goes here";
 		
 		publisher_->publish(message);
