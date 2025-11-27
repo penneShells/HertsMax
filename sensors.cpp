@@ -25,7 +25,7 @@ public:
 	: Node("publisher")
 	{
 		//create publisher node and timer
-		publisher_ = this->create_publisher<std_msgs::msg::String>("topic", 10);
+		publisher_ = this->create_publisher<std_msgs::msg::Int32MultiArray>("topic", 10);
 		
 		timer_ = this-> create_wall_timer(500ms, std::bind(&Publisher::publish_message, this));
 	}
@@ -33,8 +33,8 @@ public:
 private:
 
 	//function for facial detection from camera input, returns array of face coords
-	//i'll be honest this probably doesnt work, the logic is fine but
-	//getting camera data is weird, i've got a solution though
+	//its up in the air whether or not this actually works, id say like a 60:40 chance
+	//whats the deal with datatypes and/or airline food
 	void faceDetector(int argc, const char** argv)
 	{
 		CommandLineParser parser(argc, argv,
@@ -86,14 +86,25 @@ private:
 	{
 		//call all functions and publish data
 		//still need data formatting
-		auto message = std_msgs::msg::String();
+		auto message = std_msgs::msg::Int32MultiArray();
 		
 		//call functions for reading sensor data here
-		
+		//okay so this isnt a list its actually a literal rectangle. i hate c++ so much
 		std::vector<Rect> faceList = faceDetector();
+		//coords = x + width/2, y + height/2 (center of face)
+		//iterate over rect, store as tuples
+		
+		std::vector<std::tuple<int, int>> formatted;
+
+		if faceList.size() != 0{
+			for (size_t i = 0; i < faceList.size(); i++){
+				formatted.push_back({faceList[i].x +  (faceList[i].width / 2), faceList[i].y +  (faceList[i].height / 2)})
+			}
+		}
+		
 
 		//placeholder
-		message.data = "String of sensor data goes here";
+		message.data = formmatted;
 		
 		publisher_->publish(message);
 	}
